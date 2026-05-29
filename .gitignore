@@ -1,0 +1,8 @@
+*.test
+*.out
+*.exe
+vendor/
+.DS_Store
+.idea/
+.vscode/
+coverage.txt
