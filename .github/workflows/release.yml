@@ -1,0 +1,31 @@
+name: release
+
+# On merge to main, compute the next version (default bump from the consumed
+# spec's release-bump.txt), tag it, and push the tag. The Go module proxy picks
+# up the new version from the tag — no registry token needed.
+on:
+  push:
+    branches: [main]
+    paths: ['**.go', 'spec/**', 'go.mod']
+  workflow_dispatch:
+
+jobs:
+  publish-go:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write     # push the version tag
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: Build
+        run: go build ./...
+      - name: Bump version + tag
+        run: |
+          bump="$(cat spec/release-bump.txt 2>/dev/null || echo patch)"
+          current="$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)"
+          new="$(npx --yes semver -i "$bump" "$current")"
+          echo "bumping $current -> v$new ($bump)"
+          git tag "v$new" -m "release v$new"
+          git push origin "v$new"
